@@ -5,7 +5,7 @@
 #                 Needs nothing from Apple.
 #  ios-release  – signs the app, uploads it to App Store Connect and TestFlight.
 #                 Needs: Apple Developer account, App Store Connect API key
-#                 (integration "Abu Cargo ASC"), variable group "firebase".
+#                 (integration "Abu Cargo ASC"), GoogleService-Info.plist is in the repo.
 
 workflows:
   ios-check:
@@ -46,17 +46,10 @@ workflows:
       app_store_connect: Abu Cargo ASC
     environment:
       xcode: latest
-      groups:
-        - firebase # GOOGLE_SERVICE_INFO_PLIST = base64 of GoogleService-Info.plist
       ios_signing:
         distribution_type: app_store
         bundle_identifier: kz.abucargo.app
     scripts:
-      - name: Firebase config
-        script: |
-          echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > AbuCargo/GoogleService-Info.plist
-          REVERSED=$(/usr/libexec/PlistBuddy -c "Print :REVERSED_CLIENT_ID" AbuCargo/GoogleService-Info.plist)
-          sed -i '' "s/^GOOGLE_REVERSED_CLIENT_ID =.*/GOOGLE_REVERSED_CLIENT_ID = $REVERSED/" Config.xcconfig
       - name: Build number
         script: |
           # Codemagic counts the builds of this workflow: 1, 2, 3 … (App Store needs a new number each upload)

@@ -49,9 +49,7 @@ Sozlamalar [codemagic.yaml](codemagic.yaml) faylida tayyor.
    - **iOS certificates → Generate certificate** → turi *Apple Distribution*;
    - **iOS provisioning profiles → Fetch profiles** → `kz.abucargo.app` (App Store) profilini tanlang
      (yo'q bo'lsa developer.apple.com → Profiles → + → App Store Connect → `kz.abucargo.app` orqali yarating, keyin qayta Fetch).
-6. Codemagic → ilova → **Environment variables** → group nomi **`firebase`**:
-   - o'zgaruvchi `GOOGLE_SERVICE_INFO_PLIST` = `GoogleService-Info.plist` faylining base64 ko'rinishi
-     (Claude tayyorlab beradi), ✅ Secure.
+6. Firebase sozlamasi (GoogleService-Info.plist) repozitoriyda tayyor — hech narsa qilish shart emas.
 7. Workflow **iOS release** → Start build. Tugagach ilova **TestFlight**'da paydo bo'ladi.
 8. iPhone'ga **TestFlight** ilovasini o'rnatib sinab ko'ring, keyin **4-** va **5-bo'lim**dagi kabi
    App Store Connect'da Submit qiling (5-bo'limdagi Xcode qadamlari kerak emas).

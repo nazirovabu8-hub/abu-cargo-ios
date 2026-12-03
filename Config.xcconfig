@@ -2,4 +2,4 @@
 // Apple Developer Team ID (10 characters, developer.apple.com → Membership)
 ABU_TEAM_ID =
 // REVERSED_CLIENT_ID from GoogleService-Info.plist (com.googleusercontent.apps.…)
-GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_ME
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.66372527238-s8ebegj9afd2qvl5si3o49ud4sgi0slr
