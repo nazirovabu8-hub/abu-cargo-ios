@@ -37,12 +37,6 @@ workflows:
             -project AbuCargo.xcodeproj -scheme AbuCargo \
             -destination "platform=iOS Simulator,name=$SIM" \
             CODE_SIGNING_ALLOWED=NO | xcpretty
-    publishing:
-      email:
-        recipients: []
-        notify:
-          success: false
-          failure: false
 
   ios-release:
     name: iOS release (TestFlight)
