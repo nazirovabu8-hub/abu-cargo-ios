@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         FirebaseBootstrap.configure()
+        guard !FirebaseBootstrap.isUnitTest else { return true }
         UNUserNotificationCenter.current().delegate = self
         Messaging.messaging().delegate = self
         return true

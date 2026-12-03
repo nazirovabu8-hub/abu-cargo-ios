@@ -3,7 +3,11 @@ import GoogleSignIn
 import SwiftUI
 
 enum FirebaseBootstrap {
+    /// Unit tests run inside the app without GoogleService-Info.plist: Firebase stays off.
+    static let isUnitTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
     static func configure() {
+        guard !isUnitTest else { return }
         if FirebaseApp.app() == nil { FirebaseApp.configure() }
     }
 }
@@ -22,7 +26,9 @@ struct AbuCargoApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            Group {
+                if FirebaseBootstrap.isUnitTest { Color.clear } else { RootView() }
+            }
                 // re-draw all texts when the language changes (data and the open tab stay)
                 .id(lang.code)
                 .environmentObject(lang)

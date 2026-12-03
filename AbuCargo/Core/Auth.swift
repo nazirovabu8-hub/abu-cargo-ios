@@ -25,6 +25,10 @@ final class Session: ObservableObject {
     private var pushStarted = false
 
     init() {
+        guard FirebaseApp.app() != nil else {
+            state = .signedOut // unit tests: no Firebase
+            return
+        }
         authHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             Task { @MainActor in self?.userChanged(user) }
         }
