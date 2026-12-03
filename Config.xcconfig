@@ -1,0 +1,5 @@
+// Filled in by setup.sh. Do not commit secrets here (these two values are not secret).
+// Apple Developer Team ID (10 characters, developer.apple.com → Membership)
+ABU_TEAM_ID =
+// REVERSED_CLIENT_ID from GoogleService-Info.plist (com.googleusercontent.apps.…)
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_ME

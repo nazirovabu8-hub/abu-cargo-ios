@@ -1,0 +1,86 @@
+# Codemagic: builds the iPhone app on Codemagic's Macs, so no Mac is needed.
+# https://codemagic.io  (free plan: 500 macOS minutes a month)
+#
+#  ios-check    – only checks that the code compiles and the tests pass.
+#                 Needs nothing from Apple.
+#  ios-release  – signs the app, uploads it to App Store Connect and TestFlight.
+#                 Needs: Apple Developer account, App Store Connect API key
+#                 (integration "Abu Cargo ASC"), variable group "firebase".
+
+workflows:
+  ios-check:
+    name: iOS check (compile + tests)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    triggering:
+      events: [push]
+    scripts:
+      - name: Generate Xcode project
+        script: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build for simulator
+        script: |
+          set -o pipefail
+          xcodebuild build \
+            -project AbuCargo.xcodeproj -scheme AbuCargo \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO | xcpretty
+      - name: Unit tests
+        script: |
+          set -o pipefail
+          SIM=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [0-9]+[^(]*' | sed 's/ *$//')
+          echo "Simulator: $SIM"
+          xcodebuild test \
+            -project AbuCargo.xcodeproj -scheme AbuCargo \
+            -destination "platform=iOS Simulator,name=$SIM" \
+            CODE_SIGNING_ALLOWED=NO | xcpretty
+    publishing:
+      email:
+        recipients: []
+        notify:
+          success: false
+          failure: false
+
+  ios-release:
+    name: iOS release (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Abu Cargo ASC
+    environment:
+      xcode: latest
+      groups:
+        - firebase # GOOGLE_SERVICE_INFO_PLIST = base64 of GoogleService-Info.plist
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: kz.abucargo.app
+    scripts:
+      - name: Firebase config
+        script: |
+          echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > AbuCargo/GoogleService-Info.plist
+          REVERSED=$(/usr/libexec/PlistBuddy -c "Print :REVERSED_CLIENT_ID" AbuCargo/GoogleService-Info.plist)
+          sed -i '' "s/^GOOGLE_REVERSED_CLIENT_ID =.*/GOOGLE_REVERSED_CLIENT_ID = $REVERSED/" Config.xcconfig
+      - name: Build number
+        script: |
+          # Codemagic counts the builds of this workflow: 1, 2, 3 … (App Store needs a new number each upload)
+          NEXT=${PROJECT_BUILD_NUMBER:-1}
+          echo "Build number: $NEXT"
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \".*\"/CURRENT_PROJECT_VERSION: \"$NEXT\"/" project.yml
+      - name: Generate Xcode project
+        script: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Build .ipa
+        script: xcode-project build-ipa --project AbuCargo.xcodeproj --scheme AbuCargo
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

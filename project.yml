@@ -1,0 +1,98 @@
+# Xcode project description. On a Mac run ./setup.sh (it calls `xcodegen`)
+# to create AbuCargo.xcodeproj from this file.
+name: AbuCargo
+options:
+  bundleIdPrefix: kz.abucargo
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    minVersion: 11.0.0
+    maxVersion: 14.0.0
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    minVersion: 8.0.0
+    maxVersion: 10.0.0
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  AbuCargo:
+    type: application
+    platform: iOS
+    sources:
+      - path: AbuCargo
+        excludes:
+          - "**/*.md"
+    dependencies:
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseMessaging
+      - package: GoogleSignIn
+        product: GoogleSignIn
+    entitlements:
+      path: AbuCargo/Resources/AbuCargo.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
+        aps-environment: development
+    info:
+      path: AbuCargo/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Abu Cargo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ru
+        CFBundleLocalizations: [ru, uz, kk]
+        LSApplicationQueriesSchemes: [whatsapp]
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIImageName: Logo
+          UIImageRespectsSafeAreaInsets: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [remote-notification]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        CFBundleURLTypes:
+          - CFBundleURLName: google-sign-in
+            CFBundleURLSchemes: [$(GOOGLE_REVERSED_CLIENT_ID)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: kz.abucargo.app
+        PRODUCT_NAME: AbuCargo
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: $(ABU_TEAM_ID)
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: NO
+  AbuCargoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AbuCargoTests]
+    dependencies:
+      - target: AbuCargo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        DEVELOPMENT_TEAM: $(ABU_TEAM_ID)
+schemes:
+  AbuCargo:
+    build:
+      targets:
+        AbuCargo: all
+        AbuCargoTests: [test]
+    test:
+      targets: [AbuCargoTests]
+    archive:
+      config: Release
