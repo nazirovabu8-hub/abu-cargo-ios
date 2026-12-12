@@ -193,6 +193,10 @@ enum AccountDeletion {
             }
         } else if providers.contains("google.com") {
             try await user.reauthenticate(with: GoogleLogin.credential())
+        } else if let last = user.metadata.lastSignInDate, Date().timeIntervalSince(last) > 4 * 60 {
+            // Email account: Firebase deletes only after a recent sign-in.
+            // Stop before any data is removed and ask to sign in again.
+            throw NSError(domain: "AbuCargo", code: 6, userInfo: [NSLocalizedDescriptionKey: tr("relogin")])
         }
         try await Repo.deleteProfileData(me)
         try await user.delete()

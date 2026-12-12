@@ -7,6 +7,7 @@ struct LoginView: View {
     @State private var busy = false
     @State private var nonce = ""
     @State private var toast: Toast?
+    @State private var showEmail = false
 
     var body: some View {
         ScrollView {
@@ -59,6 +60,11 @@ struct LoginView: View {
                 .buttonBorderShape(.roundedRectangle(radius: 12))
                 .disabled(busy)
 
+                Button(tr("login_email")) { showEmail = true }
+                    .font(.subheadline)
+                    .padding(.top, 16)
+                    .disabled(busy)
+
                 Link(tr("privacy"), destination: URL(string: "https://abu-cargo.web.app/privacy.html")!)
                     .font(.footnote)
                     .padding(.top, 28)
@@ -69,6 +75,7 @@ struct LoginView: View {
         }
         .background(Color.white.ignoresSafeArea())
         .toast($toast)
+        .sheet(isPresented: $showEmail) { EmailLoginSheet() }
     }
 
     @MainActor private func apple(_ result: Result<ASAuthorization, Error>) async {
@@ -101,5 +108,68 @@ struct LoginView: View {
 
     @MainActor private func show(_ e: Error) {
         toast = Toast(text: "\(tr("error")): \(e.localizedDescription)", color: Brand.red)
+    }
+}
+
+/// Email + password sign-in for accounts made by Abu Cargo (for example the
+/// App Review demo account). There is no sign-up here: accounts are created
+/// in the Firebase console.
+struct EmailLoginSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var email = ""
+    @State private var password = ""
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(tr("email"), text: $email)
+                        .keyboardType(.emailAddress)
+                        .textContentType(.username)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    SecureField(tr("password"), text: $password)
+                        .textContentType(.password)
+                } footer: {
+                    Text(tr("email_hint"))
+                }
+                if let error {
+                    Text(error).foregroundStyle(Brand.red).font(.footnote)
+                }
+                Section {
+                    Button {
+                        Task { await signIn() }
+                    } label: {
+                        HStack {
+                            Spacer()
+                            if busy { ProgressView() } else { Text(tr("login_btn")).fontWeight(.semibold) }
+                            Spacer()
+                        }
+                    }
+                    .disabled(busy || email.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty)
+                }
+            }
+            .navigationTitle(tr("login_email"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(tr("cancel")) { dismiss() }
+                }
+            }
+        }
+    }
+
+    @MainActor private func signIn() async {
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            try await Auth.auth().signIn(withEmail: email.trimmingCharacters(in: .whitespaces), password: password)
+            dismiss()
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }
