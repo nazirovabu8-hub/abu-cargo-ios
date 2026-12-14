@@ -12,7 +12,7 @@ enum TrackStatus: String, CaseIterable, Comparable {
     init(raw: String?) { self = TrackStatus(rawValue: raw ?? "") ?? .registered }
 }
 
-enum Role: String {
+enum Role: String, CaseIterable {
     case client, assistant, admin
     init(raw: String?) { self = Role(rawValue: raw ?? "") ?? .client }
 }
@@ -30,7 +30,8 @@ private func double(_ v: Any?) -> Double {
     return 0
 }
 
-struct AppUser: Equatable {
+struct AppUser: Identifiable, Equatable {
+    var id: String { uid }
     let uid: String
     let code: String // e.g. ABU4433 (older clients: AB-0001)
     let name: String
@@ -40,6 +41,7 @@ struct AppUser: Equatable {
     let role: Role
 
     var isStaff: Bool { role != .client }
+    var isAdmin: Bool { role == .admin }
 
     init(uid: String, data m: [String: Any]) {
         self.uid = uid
@@ -50,12 +52,22 @@ struct AppUser: Equatable {
         lang = m["lang"] as? String ?? "ru"
         role = Role(raw: m["role"] as? String)
     }
+
+    func with(role: Role) -> AppUser {
+        AppUser(uid: uid, data: [
+            "code": code, "name": name, "phone": phone, "email": email, "lang": lang, "role": role.rawValue,
+        ])
+    }
 }
 
 struct Track: Identifiable, Equatable {
     var id: String { code }
     let code: String
     let owner: String?
+    let ownerCode: String
+    let ownerName: String
+    let batch: String?
+    let notInBatch: Bool
     let pieces: Int
     let status: TrackStatus
     let packageId: String?
@@ -70,6 +82,10 @@ struct Track: Identifiable, Equatable {
     init(code: String, data m: [String: Any]) {
         self.code = code
         owner = m["owner"] as? String
+        ownerCode = m["ownerCode"] as? String ?? ""
+        ownerName = m["ownerName"] as? String ?? ""
+        batch = m["batch"] as? String
+        notInBatch = m["notInBatch"] as? Bool ?? false
         pieces = int(m["pieces"], 1)
         status = TrackStatus(raw: m["status"] as? String)
         packageId = m["packageId"] as? String
@@ -91,6 +107,9 @@ struct Track: Identifiable, Equatable {
 /// One client's weighed bundle of tracks, waiting for pickup.
 struct Package: Identifiable, Equatable {
     let id: String
+    let owner: String
+    let ownerCode: String
+    let ownerName: String
     let tracks: [String]
     let kg: Double
     let price: Int
@@ -100,12 +119,20 @@ struct Package: Identifiable, Equatable {
     let listNo: Int // number in the pickup list (70, 71 …)
     let place: String // where it lies in the warehouse: "3", "9Ш"
     let pieces: Int
-    let paidAt: Date?
+    let paidAt: Date? // set when the client paid remotely
+    let paidAmount: Int? // money actually received (a later price edit does not change it)
+    let paidBy: String?
+    let issuedBy: String?
 
     var isPaid: Bool { paidAt != nil }
+    /// Place as staff wrote it, or the number of pieces.
+    var placeText: String { place.isEmpty ? "\(pieces)" : place }
 
     init(id: String, data m: [String: Any]) {
         self.id = id
+        owner = m["owner"] as? String ?? ""
+        ownerCode = m["ownerCode"] as? String ?? ""
+        ownerName = m["ownerName"] as? String ?? ""
         tracks = m["tracks"] as? [String] ?? []
         kg = double(m["kg"])
         price = int(m["price"])
@@ -116,10 +143,15 @@ struct Package: Identifiable, Equatable {
         place = m["place"] as? String ?? ""
         pieces = int(m["pieces"], tracks.count)
         paidAt = date(m["paidAt"])
+        paidAmount = m["paid"] == nil ? nil : int(m["paid"])
+        paidBy = m["paidBy"] as? String
+        issuedBy = m["issuedBy"] as? String
     }
 
-    init(id: String = "p", readyAt: Date?, paidAt: Date? = nil) {
-        var m: [String: Any] = [:]
+    /// For tests and previews.
+    init(id: String = "p", readyAt: Date?, paidAt: Date? = nil, issuedAt: Date? = nil, data: [String: Any] = [:]) {
+        var m = data
+        if let issuedAt { m["issuedAt"] = Timestamp(date: issuedAt) }
         if let readyAt { m["readyAt"] = Timestamp(date: readyAt) }
         if let paidAt { m["paidAt"] = Timestamp(date: paidAt) }
         self.init(id: id, data: m)
@@ -136,9 +168,38 @@ struct Package: Identifiable, Equatable {
         return Int(floorDiv(n + tz, day) - floorDiv(r + tz - dayStart, day))
     }
 
+    /// Overdue only after 15:00 (Kazakhstan time) on the last day. Paid goods are never overdue.
+    func isOverdue(_ now: Date = Date(), holdDays: Int) -> Bool {
+        if isPaid { return false }
+        let d = daysWaiting(now)
+        if d != holdDays { return d > holdDays }
+        return KzTime.hour(now) >= 15
+    }
+
     private func floorDiv(_ a: Int64, _ b: Int64) -> Int64 {
         let q = a / b
         return (a % b != 0 && (a < 0) != (b < 0)) ? q - 1 : q
+    }
+}
+
+/// One uploaded list of track codes from China, e.g. K55-1114.
+struct Batch: Identifiable, Equatable {
+    let id: String
+    let code: String
+    let count: Int
+    let pieces: Int
+    let chinaKg: Double
+    let status: TrackStatus
+    let createdAt: Date?
+
+    init(id: String, data m: [String: Any]) {
+        self.id = id
+        code = m["code"] as? String ?? id
+        count = int(m["count"])
+        pieces = int(m["pieces"])
+        chinaKg = double(m["chinaKg"])
+        status = TrackStatus(raw: m["status"] as? String ?? "china")
+        createdAt = date(m["createdAt"])
     }
 }
 
@@ -166,6 +227,8 @@ struct Ad: Identifiable, Equatable {
     let createdAt: Date?
     let media: String // download URL of a picture or video
     let mediaType: String // image | video
+    let mediaPath: String // Firebase Storage path, e.g. ads/{id}/1732791234.mp4
+    let active: Bool
 
     var hasMedia: Bool { !media.isEmpty }
     var isVideo: Bool { hasMedia && mediaType == "video" }
@@ -181,6 +244,8 @@ struct Ad: Identifiable, Equatable {
         createdAt = date(m["createdAt"])
         media = m["media"] as? String ?? ""
         mediaType = m["mediaType"] as? String ?? ""
+        mediaPath = m["mediaPath"] as? String ?? ""
+        active = m["active"] as? Bool ?? true
     }
 }
 

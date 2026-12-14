@@ -20,8 +20,8 @@ packages:
     maxVersion: 10.0.0
 settings:
   base:
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
     SWIFT_VERSION: "5.0"
 targets:
   AbuCargo:
@@ -38,6 +38,8 @@ targets:
         product: FirebaseFirestore
       - package: Firebase
         product: FirebaseMessaging
+      - package: Firebase
+        product: FirebaseStorage
       - package: GoogleSignIn
         product: GoogleSignIn
     entitlements:
@@ -55,6 +57,7 @@ targets:
         CFBundleLocalizations: [ru, uz, kk]
         LSApplicationQueriesSchemes: [whatsapp]
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Камера нужна сотрудникам Abu Cargo, чтобы сканировать штрих-коды посылок и QR-коды клиентов.
         UILaunchScreen:
           UIImageName: Logo
           UIImageRespectsSafeAreaInsets: true

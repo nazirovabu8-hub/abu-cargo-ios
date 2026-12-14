@@ -11,6 +11,8 @@ final class ClientStore: ObservableObject {
     @Published private(set) var error: String?
     /// Open tab of the main screen (kept when the language changes).
     @Published var tab = 0
+    /// Staff can switch to the client's screens and back.
+    @Published var clientView = false
 
     private var listeners: [ListenerRegistration] = []
 

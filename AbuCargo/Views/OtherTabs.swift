@@ -143,7 +143,11 @@ struct ProfileView: View {
                 }
             }
             if me.isStaff {
-                Section { Text(tr("staff_web")).font(.footnote).foregroundStyle(.secondary) }
+                Section {
+                    Button { store.clientView = false } label: {
+                        Label(tr("staff_panel"), systemImage: "person.badge.key")
+                    }
+                }
             }
             Section {
                 Button(role: .destructive) { session.signOut() } label: {

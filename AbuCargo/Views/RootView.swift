@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Login → profile form → client app.
+/// Login → profile form → staff panel (assistant, admin) or client app.
 struct RootView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var store: ClientStore
@@ -17,14 +17,21 @@ struct RootView: View {
             case .failed(let msg):
                 ErrorView(message: msg)
             case .ready(let me):
-                MainTabView(me: me)
-                    .task(id: me.uid) { store.start(uid: me.uid) }
+                Group {
+                    if me.isStaff && !store.clientView {
+                        StaffHomeView(me: me)
+                    } else {
+                        MainTabView(me: me)
+                    }
+                }
+                .task(id: me.uid) { store.start(uid: me.uid) }
             }
         }
         .task(id: session.state == .signedOut) {
             if session.state == .signedOut {
                 store.stop()
                 store.tab = 0
+                store.clientView = false
             }
         }
     }

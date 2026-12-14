@@ -72,15 +72,23 @@ struct AdCard: View {
     var total = 1
     var playing = true
     var onVideoEnd: (() -> Void)?
+    /// A picked picture that is not uploaded yet (ad editor).
+    var preview: UIImage?
 
+    private var hasMedia: Bool { preview != nil || ad.hasMedia }
     private var color: Color { Color(hex: ad.color & 0xFFFFFF) }
     private var hasText: Bool { !ad.title.isEmpty || !ad.text.isEmpty || ad.hasLink }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            if ad.hasMedia {
+            if hasMedia {
                 color
-                if ad.isVideo {
+                if let preview {
+                    GeometryReader { g in
+                        Image(uiImage: preview).resizable().scaledToFill()
+                            .frame(width: g.size.width, height: g.size.height).clipped()
+                    }
+                } else if ad.isVideo {
                     AdVideo(url: ad.media, playing: playing, onEnd: onVideoEnd)
                 } else {
                     AdImage(url: ad.media)
@@ -100,7 +108,7 @@ struct AdCard: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
             VStack(alignment: .leading, spacing: 4) {
-                if ad.hasMedia { Spacer(minLength: 0) }
+                if hasMedia { Spacer(minLength: 0) }
                 if !ad.title.isEmpty {
                     Text(ad.title)
                         .font(.system(size: 18, weight: .bold))
@@ -112,9 +120,9 @@ struct AdCard: View {
                     Text(ad.text)
                         .font(.system(size: 14))
                         .foregroundStyle(.white.opacity(0.92))
-                        .lineLimit(ad.hasMedia || ad.hasLink ? 2 : 3)
+                        .lineLimit(hasMedia || ad.hasLink ? 2 : 3)
                 }
-                if !ad.hasMedia { Spacer(minLength: 0) } else { Spacer().frame(height: 4) }
+                if !hasMedia { Spacer(minLength: 0) } else { Spacer().frame(height: 4) }
                 HStack(spacing: 4) {
                     if ad.hasLink {
                         Text(ad.button.isEmpty ? tr("ad_more") : ad.button)

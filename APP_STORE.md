@@ -124,8 +124,9 @@ ilovani ochib, ⌘S bilan olinadi (Tovarlarim, Trek tafsiloti, QR-kod, Kalkulyat
 **App Review Information:**
 - Sign-in required: ✅. Tekshiruvchi o'zining Apple ID'si bilan kira oladi. Izoh (inglizcha) yozing:
   > Cargo tracking app for clients of Abu Cargo (China → Almaty → Karabulak, Kazakhstan). Sign in with Apple,
-  > fill name + phone, then tap "Add track" and enter any code like JT5546927168258. Statuses are set by staff
-  > in our web panel. Account deletion: Profile → Delete account.
+  > fill name + phone, then tap "Add track" and enter any code like JT5546927168258. Statuses are set by staff.
+  > Accounts that the company marks as "assistant" or "admin" see a staff panel (barcode scanning with the camera,
+  > weighing, hand-over, reports) instead of the customer screens; customers never see it. Account deletion: Profile → Delete account.
 - Kontakt: ismingiz, telefon, email.
 
 ## 5. Yuklash va yuborish

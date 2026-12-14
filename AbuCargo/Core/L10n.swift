@@ -77,6 +77,18 @@ private let months: [String: [String]] = [
     "kk": ["қаң", "ақп", "нау", "сәу", "мам", "мау", "шіл", "там", "қыр", "қаз", "қар", "жел"],
 ]
 
+/// "29.11.2026 14:05", or "—".
+func dateStr(_ d: Date?) -> String {
+    guard let d else { return "—" }
+    let c = Calendar.current.dateComponents([.day, .month, .year, .hour, .minute], from: d)
+    return String(format: "%02d.%02d.%d %02d:%02d", c.day ?? 0, c.month ?? 0, c.year ?? 0, c.hour ?? 0, c.minute ?? 0)
+}
+
+/// "2,5" or "2.5" → 2.5.
+func parseDecimal(_ s: String) -> Double? {
+    Double(s.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: ",", with: "."))
+}
+
 /// "29 ноя".
 func shortDate(_ d: Date?) -> String {
     guard let d else { return "" }
