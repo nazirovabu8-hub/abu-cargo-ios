@@ -1,0 +1,40 @@
+# Checks on every push that the iPhone app compiles and its tests pass.
+# Needs nothing from Apple. Free for public repositories.
+name: iOS check
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ios-check
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build and test
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          SIM=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [0-9]+[^(]*' | sed 's/ *$//')
+          echo "Simulator: $SIM"
+          if xcodebuild test -project AbuCargo.xcodeproj -scheme AbuCargo \
+              -destination "platform=iOS Simulator,name=$SIM" \
+              CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
+            SUMMARY=$(grep -E "Executed [0-9]+ tests" build.log | tail -1)
+            echo "::notice title=Tests passed::$SUMMARY"
+          else
+            grep -E "error:|failed" build.log | sed "s|$PWD/||g" | sort -u | head -60 > errors.txt
+            tail -5 build.log >> errors.txt
+            cat errors.txt
+            # one annotation, so the errors can be read on the commit page
+            echo "::error title=Build failed::$(sed 's/%/%25/g' errors.txt | awk '{printf "%s%%0A", $0}' | cut -c1-3900)"
+            exit 1
+          fi
