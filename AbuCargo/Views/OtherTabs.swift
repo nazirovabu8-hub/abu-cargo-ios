@@ -143,7 +143,12 @@ struct ProfileView: View {
                 }
             }
             if me.isStaff {
-                Section { Text(tr("staff_web")).font(.footnote).foregroundStyle(.secondary) }
+                // Staff work in the web panel; it opens in the browser.
+                Section {
+                    Link(destination: URL(string: "https://abu-cargo.web.app")!) {
+                        Label(tr("admin_panel"), systemImage: "person.badge.key")
+                    }
+                }
             }
             Section {
                 Button(role: .destructive) { session.signOut() } label: {
