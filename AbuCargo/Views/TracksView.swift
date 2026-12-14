@@ -118,5 +118,6 @@ struct EmptyStateView: View {
         }
         .padding(32)
         .padding(.top, 40)
+        .frame(maxWidth: .infinity)
     }
 }

@@ -2,8 +2,6 @@ import SwiftUI
 
 // Small pieces shared by the assistant and admin screens.
 
-func statusText(_ s: TrackStatus) -> String { tr("st_\(s.rawValue)") }
-
 func statusColor(_ s: TrackStatus) -> Color {
     switch s {
     case .registered: return .gray
@@ -28,20 +26,6 @@ struct StatusChip: View {
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(statusColor(status).opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
             .frame(maxWidth: 150, alignment: .trailing)
-    }
-}
-
-struct EmptyStateView: View {
-    let text: String
-    var icon = "tray"
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: icon).font(.system(size: 48)).foregroundStyle(Color.black.opacity(0.26))
-            Text(text).multilineTextAlignment(.center).foregroundStyle(.secondary)
-        }
-        .padding(32)
-        .frame(maxWidth: .infinity)
     }
 }
 
