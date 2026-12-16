@@ -8,11 +8,16 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ios-check
+  group: ios-check-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   check:
-    runs-on: macos-15-intel
+    # GitHub often has no free Mac of one kind: try three kinds, one passing run is enough
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
